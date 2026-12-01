@@ -18,8 +18,9 @@ import streamlit as st
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from train import (CONFUSION_MATRIX_PATH, METRICS_PATH, MODEL_PATH, VECTORIZER_PATH,
-                   clean_and_tokenize, ensure_nltk_resources, get_stop_words)
+from train import (CONFUSION_MATRIX_PATH, DATA_PATH, METRICS_PATH, MODEL_PATH,
+                   VECTORIZER_PATH, clean_and_tokenize, ensure_nltk_resources,
+                   get_stop_words, main as train_model)
 
 st.set_page_config(
     page_title="Airline Sentiment Analysis",
@@ -52,7 +53,15 @@ def load_artifacts():
     """Load saved NLP resources and ML artifacts once per app session."""
     ensure_nltk_resources()
     if not MODEL_PATH.exists() or not VECTORIZER_PATH.exists():
-        raise FileNotFoundError("Model files are missing. Run `python train.py` first.")
+        if DATA_PATH.exists():
+            train_model()
+        else:
+            raise FileNotFoundError(
+                "Missing 'models/' and 'data/Tweets.csv' on server. "
+                "Please upload the 'models/' and 'data/' folders to your GitHub repository."
+            )
+    if not MODEL_PATH.exists() or not VECTORIZER_PATH.exists():
+        raise FileNotFoundError("Model training failed. Please check 'data/Tweets.csv' and logs.")
     return joblib.load(MODEL_PATH), joblib.load(VECTORIZER_PATH), get_stop_words()
 
 
